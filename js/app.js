@@ -24,7 +24,7 @@ async function reload(){await loadAll();await autoSnap();render()}
 const NAV={dashboard:`<svg viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round><rect x=3 y=3 width=7 height=7 rx=1 /><rect x=14 y=3 width=7 height=7 rx=1 /><rect x=14 y=14 width=7 height=7 rx=1 /><rect x=3 y=14 width=7 height=7 rx=1 /></svg>`,transaksi:`<svg viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></svg>`,kekayaan:`<svg viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>`,reports:`<svg viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>`,settings:`<svg viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></svg>`},SH={reports:'Laporan',settings:'Pengaturan'};
 const PAGES={dashboard:['Dashboard',pgDash],transaksi:['Transaksi',pgTx],kekayaan:['Kekayaan',pgWealth],reports:['Laporan Bulanan',pgRep],settings:['Pengaturan & Backup',pgSet]};
 function render(){let h=location.hash.slice(1);if(h==='income'||h==='expense')h='transaksi';if(['savings','invest','assets'].includes(h)){UI.wt=h;h='kekayaan'}const k=PAGES[h]?h:'dashboard';after=null;
- $('#menu').innerHTML=Object.entries(PAGES).map(([id,[t]])=>`<a href="#${id}" class="${id===k?'on':''}">${NAV[id]}<span class=lf>${t}</span><span class=ls>${SH[id]||t}</span></a>`).join('')+'<p class=muted style="padding:8px 10px">Versi 13</p>';
+ $('#menu').innerHTML=Object.entries(PAGES).map(([id,[t]])=>`<a href="#${id}" class="${id===k?'on':''}">${NAV[id]}<span class=lf>${t}</span><span class=ls>${SH[id]||t}</span></a>`).join('')+'<p class=muted style="padding:8px 10px">Versi 14</p>';
  let h2=`<h2>${PAGES[k][0]}</h2>`;
  try{h2+=PAGES[k][1]()}catch(e){console.error(e);after=null;if(k==='kekayaan')UI.wt='savings';h2+=(k==='kekayaan'?wtabs(''):'')+`<div class=card><b>Terjadi kesalahan pada halaman ini</b><p class=muted>${esc(e.message)}</p><p class=muted style="font-size:11px">${esc((e.stack||'').split('\n').slice(0,3).join(' | '))}</p></div>`}
  $('#main').innerHTML=h2;try{after?.()}catch(e){console.error(e);toast('Grafik gagal dimuat: '+e.message)}}
@@ -33,8 +33,8 @@ function pgDash(){const yrs=[...new Set([...S.tx,...S.inv].map(t=>t.date.slice(0
  ms=allMonths(),cum={};let c=0;ms.forEach(m=>{c+=stats(m).sav;cum[m]=c});const fm=ms.filter(m=>m.startsWith(UI.y)),sn=snapsSorted(),fs=sn.filter(s=>s.id.startsWith(UI.y));
  after=()=>{chart('c1','line',fs.map(s=>s.id),[{label:'Net Worth',data:fs.map(s=>s.nw),borderColor:G,backgroundColor:G+'33',fill:true,tension:.3}]);
   chart('c2','bar',fm,[{label:'Pemasukan',data:fm.map(m=>stats(m).inc),backgroundColor:G},{label:'Pengeluaran',data:fm.map(m=>stats(m).exp),backgroundColor:'#ef4444'}]);
-  chart('c3','line',fm,[{label:'Tabungan',data:fm.map(m=>cum[m]),borderColor:'#0ea5e9',tension:.3}]);
-  chart('c4','line',fs.map(s=>s.id),[{label:'Nilai Investasi',data:fs.map(s=>s.inv),borderColor:'#8b5cf6',tension:.3}]);
+  chart('c3','line',fm,[{label:'Tabungan',data:fm.map(m=>cum[m]),borderColor:'#111',tension:.3}]);
+  chart('c4','line',fs.map(s=>s.id),[{label:'Nilai Investasi',data:fs.map(s=>s.inv),borderColor:G,tension:.3}]);
   const lab=[],dat=[];Object.entries(KIND).filter(([k])=>k!=='utang').forEach(([k,n])=>{const v=sum(S.assets.filter(a=>a.kind===k).map(a=>a.value));if(v>0){lab.push(n);dat.push(v)}});if(T.invMV>0){lab.push('Investasi');dat.push(T.invMV)}
   chart('c5','doughnut',lab,[{data:dat,backgroundColor:COL}]);
   const pf=sn.map((s,i)=>i?{m:s.id,v:(s.inv-sn[i-1].inv)-((IC.byM[s.id]?.buy||0)-(IC.byM[s.id]?.sell||0))}:null).filter(x=>x&&x.m.startsWith(UI.y));
@@ -91,7 +91,7 @@ const wtabs=t=>`<div class=bar>${Object.entries(WT).map(([k,[n]])=>`<button clas
 function pgWealth(){const t=WT[UI.wt]?UI.wt:'savings';return wtabs(t)+WT[t][1]()}
 // ---------- Tabungan
 function pgSav(){const ms=allMonths(),tg=+S.set.target||0;let c=0;const rows=ms.map(m=>{const s=stats(m);c+=s.sav;return{m,...s,cum:c}}),tot=stats(''),cur=stats(today().slice(0,7));
- after=()=>chart('s1','bar',ms,[{label:'Tabungan bulanan',data:rows.map(r=>r.sav),backgroundColor:G},{type:'line',label:'Akumulasi',data:rows.map(r=>r.cum),borderColor:'#0ea5e9',tension:.3}]);
+ after=()=>chart('s1','bar',ms,[{label:'Tabungan bulanan',data:rows.map(r=>r.sav),backgroundColor:G},{type:'line',label:'Akumulasi',data:rows.map(r=>r.cum),borderColor:'#111',tension:.3}]);
  return `<div class=grid>${card('Akumulasi Tabungan',fmt(tot.sav),cl(tot.sav))}${card('Savings Rate (total)',pc(tot.rate))}${card('Target Bulanan',fmt(tg))}${card('Tabungan Bulan Ini',fmt(cur.sav),cl(cur.sav))}${card('Capaian Target Bulan Ini',tg?pc(cur.sav/tg):'–')}</div>
  <form id=ft class="card bar"><label>Target tabungan per bulan <input type=number name=t min=0 step=any value="${tg}"></label><button class=btn>Simpan target</button><span class=muted>Tabungan = Pemasukan − Pengeluaran.</span></form>${cbox('s1','Perkembangan Tabungan')}
  ${tbl(['Bulan','Pemasukan','Pengeluaran','Tabungan','Savings Rate','Capaian Target','Akumulasi'],rows.reverse().map(r=>[r.m,fmt(r.inc),fmt(r.exp),`<span class=${cl(r.sav)}>${fmt(r.sav)}</span>`,pc(r.rate),tg?pc(r.sav/tg):'–',fmt(r.cum)]))}`}
