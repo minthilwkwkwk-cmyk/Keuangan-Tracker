@@ -44,3 +44,5 @@ input[type=month]{min-width:170px}
 .sheet{background:#fff;border-radius:16px;padding:18px;width:100%;max-width:520px;max-height:90vh;overflow:auto}
 #toast{z-index:40}
 @media(max-width:760px){.fab{bottom:calc(88px + env(safe-area-inset-bottom))}.modal{align-items:flex-end;padding:0}.sheet{border-radius:16px 16px 0 0;padding-bottom:calc(18px + env(safe-area-inset-bottom))}}
+
+.g2>*,.cbox{min-width:0}.cbox canvas{max-width:100%}
