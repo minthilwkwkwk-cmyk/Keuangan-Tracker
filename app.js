@@ -23,7 +23,7 @@ async function autoSnap(){const t=totals(),id=today().slice(0,7),o=S.snaps.find(
 async function reload(){await loadAll();await autoSnap();render()}
 const PAGES={dashboard:['Dashboard',pgDash],transaksi:['Transaksi',pgTx],savings:['Tabungan',pgSav],invest:['Investasi',pgInv],assets:['Aset & Utang',pgAssets],reports:['Laporan Bulanan',pgRep],settings:['Pengaturan & Backup',pgSet]};
 function render(){let h=location.hash.slice(1);if(h==='income'||h==='expense')h='transaksi';const k=PAGES[h]?h:'dashboard';after=null;
- $('#menu').innerHTML=Object.entries(PAGES).map(([id,[t]])=>`<a href="#${id}" class="${id===k?'on':''}">${t}</a>`).join('');
+ $('#menu').innerHTML=Object.entries(PAGES).map(([id,[t]])=>`<a href="#${id}" class="${id===k?'on':''}">${t}</a>`).join('')+'<p class=muted style="padding:8px 10px">Versi 5</p>';
  $('#main').innerHTML=`<h2>${PAGES[k][0]}</h2>`+PAGES[k][1]();after?.()}
 // ---------- Dashboard
 function pgDash(){const yrs=[...new Set([...S.tx,...S.inv].map(t=>t.date.slice(0,4)))].sort().reverse(),p=UI.y?(UI.m?UI.y+'-'+UI.m:UI.y):'',st=stats(p),T=totals(),
