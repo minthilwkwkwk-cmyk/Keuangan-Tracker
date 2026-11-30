@@ -14,8 +14,8 @@ const UI={y:'',m:'',rm:'',wt:'savings',tm:'',tv:'daily',tq:'',td:''};let after=n
 const COL=['#16a34a','#0ea5e9','#f59e0b','#8b5cf6','#ef4444','#14b8a6','#64748b','#ec4899'],CH={};
 function chart(id,type,labels,sets,single){const c=$('#'+id);if(!c)return;CH[id]?.destroy();
  if(typeof Chart==='undefined'){c.parentNode.innerHTML='<p class=muted>Grafik butuh Chart.js (buka aplikasi sekali dengan internet).</p>';return}
- CH[id]=new Chart(c,{type,data:{labels,datasets:sets},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:sets.length>1||type==='doughnut'}},scales:type==='doughnut'?{}:{y:{ticks:{callback:v=>new Intl.NumberFormat(S.set.locale,{notation:'compact'}).format(v)}}}}})}
-const cbox=(id,t)=>`<div class=card><b>${t}</b><div class=cbox><canvas id=${id}></canvas></div></div>`;
+ Chart.defaults.font.size=14;Chart.defaults.color='#111';CH[id]=new Chart(c,{type,data:{labels,datasets:sets},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:sets.length>1||type==='doughnut'}},scales:type==='doughnut'?{}:{y:{ticks:{callback:v=>new Intl.NumberFormat(S.set.locale,{notation:'compact'}).format(v)}}}}})}
+const cbox=(id,t)=>`<div class=card><b class=st>${t}</b><div class=cbox><canvas id=${id}></canvas></div></div>`;
 const G='#16a34a';
 async function loadAll(){for(const s of STORES)S[s]=await DB.all(s);S.prices=await DB.getKV('prices')||{};S.set={cur:'IDR',locale:'id-ID',target:0,...(await DB.getKV('set')||{})};IC=invCalc()}
 async function autoSnap(){const t=totals(),id=today().slice(0,7),o=S.snaps.find(s=>s.id===id);
@@ -24,9 +24,9 @@ async function reload(){await loadAll();await autoSnap();render()}
 const NAV={dashboard:`<svg viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round><rect x=3 y=3 width=7 height=7 rx=1 /><rect x=14 y=3 width=7 height=7 rx=1 /><rect x=14 y=14 width=7 height=7 rx=1 /><rect x=3 y=14 width=7 height=7 rx=1 /></svg>`,transaksi:`<svg viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></svg>`,kekayaan:`<svg viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>`,reports:`<svg viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>`,settings:`<svg viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></svg>`},SH={reports:'Laporan',settings:'Pengaturan'};
 const PAGES={dashboard:['Dashboard',pgDash],transaksi:['Transaksi',pgTx],kekayaan:['Kekayaan',pgWealth],reports:['Laporan Bulanan',pgRep],settings:['Pengaturan & Backup',pgSet]};
 function render(){let h=location.hash.slice(1);if(h==='income'||h==='expense')h='transaksi';if(['savings','invest','assets'].includes(h)){UI.wt=h;h='kekayaan'}const k=PAGES[h]?h:'dashboard';after=null;
- $('#menu').innerHTML=Object.entries(PAGES).map(([id,[t]])=>`<a href="#${id}" class="${id===k?'on':''}">${NAV[id]}<span class=lf>${t}</span><span class=ls>${SH[id]||t}</span></a>`).join('')+'<p class=muted style="padding:8px 10px">Versi 14</p>';
+ $('#menu').innerHTML=Object.entries(PAGES).map(([id,[t]])=>`<a href="#${id}" class="${id===k?'on':''}">${NAV[id]}<span class=lf>${t}</span><span class=ls>${SH[id]||t}</span></a>`).join('')+'<p class=muted style="padding:8px 10px">Versi 15</p>';
  let h2=`<h2>${PAGES[k][0]}</h2>`;
- try{h2+=PAGES[k][1]()}catch(e){console.error(e);after=null;if(k==='kekayaan')UI.wt='savings';h2+=(k==='kekayaan'?wtabs(''):'')+`<div class=card><b>Terjadi kesalahan pada halaman ini</b><p class=muted>${esc(e.message)}</p><p class=muted style="font-size:11px">${esc((e.stack||'').split('\n').slice(0,3).join(' | '))}</p></div>`}
+ try{h2+=PAGES[k][1]()}catch(e){console.error(e);after=null;if(k==='kekayaan')UI.wt='savings';h2+=(k==='kekayaan'?wtabs(''):'')+`<div class=card><b class=st>Terjadi kesalahan pada halaman ini</b><p class=muted>${esc(e.message)}</p><p class=muted>${esc((e.stack||'').split('\n').slice(0,3).join(' | '))}</p></div>`}
  $('#main').innerHTML=h2;try{after?.()}catch(e){console.error(e);toast('Grafik gagal dimuat: '+e.message)}}
 // ---------- Dashboard
 function pgDash(){const yrs=[...new Set([...S.tx,...S.inv].map(t=>t.date.slice(0,4)))].sort().reverse(),p=UI.y?(UI.m?UI.y+'-'+UI.m:UI.y):'',st=stats(p),T=totals(),
@@ -50,14 +50,14 @@ async function applyT(t,sign){if(!t||t.type!=='transfer')return;const f=S.assets
  if(f){f.value=rd(f.value+sign*(f.kind==='utang'?tot:-tot));await DB.put('assets',f)}
  if(o){o.value=rd(o.value+sign*(o.kind==='utang'?-t.amount:t.amount));await DB.put('assets',o)}}
 const MN=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'],DN=['Min','Sen','Sel','Rab','Kam','Jum','Sab'],pad=n=>String(n).padStart(2,'0');
-const cp=n=>new Intl.NumberFormat(S.set.locale,{notation:'compact',maximumFractionDigits:1}).format(n);
+const cp=n=>new Intl.NumberFormat(S.set.locale,{notation:'compact',maximumFractionDigits:1}).format(n).replace(/\s/g,'');
 const dsum=a=>({inc:sum(a.filter(t=>t.type==='in').map(t=>t.amount)),exp:sum(a.map(t=>t.type==='out'?t.amount:t.type==='transfer'?(t.fee||0):0))});
 const trow=t=>{const tf=t.type==='transfer',n=tf&&t.from?`${esc(an(t.from))} → ${esc(an(t.to))}${t.fee?' · biaya '+fmt(t.fee):''}${t.note?' · '+esc(t.note):''}`:esc(t.note);return `<div class=tr data-a=txedit data-id=${t.id}><span class=c>${tf?'Transfer':esc(t.cat)}</span><span class=n>${n}</span><b class="${t.type==='in'?'inc':t.type==='out'?'exp':''}">${fmt(t.amount)}</b></div>`}
 function pgTx(){UI.tm=UI.tm||today().slice(0,7);after=txBody;
  return `<div class=tnav><button class=ic data-a=tprev>‹</button><b id=tl></b><button class=ic data-a=tnext>›</button><span class=sp></span><button class=ic data-a=tsearch>🔍</button></div>
  <div id=sbar ${UI.tq?'':'hidden'}><input id=q placeholder="Cari kategori/catatan (semua tanggal)" value="${esc(UI.tq)}" style="width:100%;margin-bottom:8px"></div>
  <div class=tabs>${[['daily','Harian'],['cal','Kalender'],['month','Bulanan']].map(([k,n])=>`<button class="${UI.tv===k?'on':''}" data-a=tview data-id=${k}>${n}</button>`).join('')}</div><div id=tb></div>
- <button class=fab data-a=txnew aria-label="Tambah transaksi">+</button>
+ <button class=fab data-a=txnew aria-label="Tambah transaksi"><svg viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2.5 stroke-linecap=round><path d="M12 5v14M5 12h14"/></svg></button>
  <div id=md class=modal hidden><div class=sheet><h3 id=mt style="margin:0 0 10px">Tambah Transaksi</h3><form id=f class=tform><input type=hidden name=id><input type=hidden name=type value=out>
  <div class=seg>${Object.entries(TY).map(([k,n])=>`<button type=button data-a=settype data-id=${k} class="${k==='out'?'on':''}">${k==='in'?'Pendapatan':k==='out'?'Pengeluaran':'Transfer'}</button>`).join('')}</div>
  <label class=trow><span>Tanggal</span><input type=date name=date required value="${today()}"></label><label class=trow><span>Total</span><input type=number name=amount min=0 step=any required inputmode=decimal placeholder=0></label>
