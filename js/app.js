@@ -24,7 +24,7 @@ async function reload(){await loadAll();await autoSnap();render()}
 const NAV={dashboard:`<svg viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round><rect x=3 y=3 width=7 height=7 rx=1 /><rect x=14 y=3 width=7 height=7 rx=1 /><rect x=14 y=14 width=7 height=7 rx=1 /><rect x=3 y=14 width=7 height=7 rx=1 /></svg>`,transaksi:`<svg viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></svg>`,kekayaan:`<svg viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>`,reports:`<svg viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>`,settings:`<svg viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></svg>`},SH={reports:'Laporan',settings:'Pengaturan'};
 const PAGES={dashboard:['Dashboard',pgDash],transaksi:['Transaksi',pgTx],kekayaan:['Kekayaan',pgWealth],reports:['Laporan Bulanan',pgRep],settings:['Pengaturan & Backup',pgSet]};
 function render(){let h=location.hash.slice(1);if(h==='income'||h==='expense')h='transaksi';if(['savings','invest','assets'].includes(h)){UI.wt=h;h='kekayaan'}const k=PAGES[h]?h:'dashboard';after=null;
- $('#menu').innerHTML=Object.entries(PAGES).map(([id,[t]])=>`<a href="#${id}" class="${id===k?'on':''}">${NAV[id]}<span class=lf>${t}</span><span class=ls>${SH[id]||t}</span></a>`).join('')+'<p class=muted style="padding:8px 10px">Versi 12</p>';
+ $('#menu').innerHTML=Object.entries(PAGES).map(([id,[t]])=>`<a href="#${id}" class="${id===k?'on':''}">${NAV[id]}<span class=lf>${t}</span><span class=ls>${SH[id]||t}</span></a>`).join('')+'<p class=muted style="padding:8px 10px">Versi 13</p>';
  let h2=`<h2>${PAGES[k][0]}</h2>`;
  try{h2+=PAGES[k][1]()}catch(e){console.error(e);after=null;if(k==='kekayaan')UI.wt='savings';h2+=(k==='kekayaan'?wtabs(''):'')+`<div class=card><b>Terjadi kesalahan pada halaman ini</b><p class=muted>${esc(e.message)}</p><p class=muted style="font-size:11px">${esc((e.stack||'').split('\n').slice(0,3).join(' | '))}</p></div>`}
  $('#main').innerHTML=h2;try{after?.()}catch(e){console.error(e);toast('Grafik gagal dimuat: '+e.message)}}
@@ -44,11 +44,15 @@ function pgDash(){const yrs=[...new Set([...S.tx,...S.inv].map(t=>t.date.slice(0
  <div class=g2>${cbox('c1','Perkembangan Net Worth')}${cbox('c2','Pemasukan vs Pengeluaran')}${cbox('c3','Perkembangan Tabungan (akumulasi)')}${cbox('c4','Perkembangan Nilai Investasi')}${cbox('c5','Komposisi Aset')}${cbox('c6','Performa Investasi Bulanan')}</div>`}
 // ---------- Transaksi
 const catOpts=(ty,sel)=>ty==='transfer'?'<option>Transfer Internal</option>':opts(S.cats.filter(c=>c.type===ty).map(c=>[c.name,c.name]),sel);
-const txKey=t=>[t.date,t.type,t.cat,t.amount,t.note].join('|');
+const txKey=t=>[t.date,t.type,t.cat,t.amount,t.note,t.from||'',t.to||'',t.fee||0].join('|');
+const rd=v=>Math.round(v*100)/100,an=id=>S.assets.find(a=>a.id===id)?.name??'(dihapus)',assetOpts=()=>opts(S.assets.map(a=>[String(a.id),a.name+' ('+KIND[a.kind]+')']));
+async function applyT(t,sign){if(!t||t.type!=='transfer')return;const f=S.assets.find(a=>a.id===t.from),o=S.assets.find(a=>a.id===t.to),tot=t.amount+(t.fee||0);
+ if(f){f.value=rd(f.value+sign*(f.kind==='utang'?tot:-tot));await DB.put('assets',f)}
+ if(o){o.value=rd(o.value+sign*(o.kind==='utang'?-t.amount:t.amount));await DB.put('assets',o)}}
 const MN=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'],DN=['Min','Sen','Sel','Rab','Kam','Jum','Sab'],pad=n=>String(n).padStart(2,'0');
 const cp=n=>new Intl.NumberFormat(S.set.locale,{notation:'compact',maximumFractionDigits:1}).format(n);
-const dsum=a=>({inc:sum(a.filter(t=>t.type==='in').map(t=>t.amount)),exp:sum(a.filter(t=>t.type==='out').map(t=>t.amount))});
-const trow=t=>`<div class=tr data-a=txedit data-id=${t.id}><span class=c>${esc(t.cat)}</span><span class=n>${esc(t.note)}</span><b class="${t.type==='in'?'inc':t.type==='out'?'exp':''}">${fmt(t.amount)}</b></div>`;
+const dsum=a=>({inc:sum(a.filter(t=>t.type==='in').map(t=>t.amount)),exp:sum(a.map(t=>t.type==='out'?t.amount:t.type==='transfer'?(t.fee||0):0))});
+const trow=t=>{const tf=t.type==='transfer',n=tf&&t.from?`${esc(an(t.from))} → ${esc(an(t.to))}${t.fee?' · biaya '+fmt(t.fee):''}${t.note?' · '+esc(t.note):''}`:esc(t.note);return `<div class=tr data-a=txedit data-id=${t.id}><span class=c>${tf?'Transfer':esc(t.cat)}</span><span class=n>${n}</span><b class="${t.type==='in'?'inc':t.type==='out'?'exp':''}">${fmt(t.amount)}</b></div>`}
 function pgTx(){UI.tm=UI.tm||today().slice(0,7);after=txBody;
  return `<div class=tnav><button class=ic data-a=tprev>‹</button><b id=tl></b><button class=ic data-a=tnext>›</button><span class=sp></span><button class=ic data-a=tsearch>🔍</button></div>
  <div id=sbar ${UI.tq?'':'hidden'}><input id=q placeholder="Cari kategori/catatan (semua tanggal)" value="${esc(UI.tq)}" style="width:100%;margin-bottom:8px"></div>
@@ -57,9 +61,11 @@ function pgTx(){UI.tm=UI.tm||today().slice(0,7);after=txBody;
  <div id=md class=modal hidden><div class=sheet><h3 id=mt style="margin:0 0 10px">Tambah Transaksi</h3><form id=f class=tform><input type=hidden name=id><input type=hidden name=type value=out>
  <div class=seg>${Object.entries(TY).map(([k,n])=>`<button type=button data-a=settype data-id=${k} class="${k==='out'?'on':''}">${k==='in'?'Pendapatan':k==='out'?'Pengeluaran':'Transfer'}</button>`).join('')}</div>
  <label class=trow><span>Tanggal</span><input type=date name=date required value="${today()}"></label><label class=trow><span>Total</span><input type=number name=amount min=0 step=any required inputmode=decimal placeholder=0></label>
- <label class=trow><span>Kategori</span><select name=cat>${catOpts('out')}</select></label><label class=trow><span>Catatan</span><input name=note maxlength=120></label>
+ <label class="trow gn"><span>Kategori</span><select name=cat>${catOpts('out')}</select></label>
+ <div class=gt hidden>${S.assets.length<2?'<p class=muted style="margin:8px 0">Transfer butuh minimal 2 aset. Tambahkan dulu di Kekayaan → Aset & Utang.</p>':''}<label class=trow><span>Uang keluar</span><select name=from>${assetOpts()}</select></label><div style=position:relative><label class=trow><span>Uang masuk</span><select name=to>${assetOpts()}</select></label><button type=button class=ic data-a=swap style="position:absolute;right:0;top:6px" aria-label=Tukar>⇅</button></div><label class=trow><span>Biaya</span><input type=number name=fee min=0 step=any inputmode=decimal placeholder="0 (opsional)"></label></div>
+ <label class=trow><span>Catatan</span><input name=note maxlength=120></label>
  <div class=btns><button class=btn>Simpan</button><button type=button class=btn2 data-a=txcancel>Batal</button></div><div class=btns id=mx hidden><button type=button class="btn2 dg" data-a=txdelm>Hapus</button><button type=button class=btn2 data-a=txcopy>Salin</button></div>
- <p class="muted" style=margin:10px 0 0>Transfer internal & pembelian investasi tidak dihitung sebagai pengeluaran.</p></form></div></div>`}
+ <p class="muted" style=margin:10px 0 0>Transfer memindahkan saldo antar aset dan bukan pengeluaran (hanya biayanya yang dihitung). Pembelian investasi dicatat di menu Investasi.</p></form></div></div>`}
 function group(a){if(!a.length)return '<p class=muted style="padding:16px 4px">Belum ada transaksi.</p>';const g={};
  [...a].sort((x,y)=>y.date.localeCompare(x.date)||y.id-x.id).forEach(t=>(g[t.date]??=[]).push(t));
  return Object.entries(g).map(([d,r])=>{const s=dsum(r),[Y,M,D]=d.split('-').map(Number);return `<div class=dh><span class=d>${D}</span><span class=w>${DN[new Date(Y,M-1,D).getDay()]}</span><span class=muted>${M}.${Y}</span><span class=r><span class=inc>${fmt(s.inc)}</span><span class=exp>${fmt(s.exp)}</span></span></div>`+r.map(trow).join('')}).join('')}
@@ -78,7 +84,7 @@ function txBody(){const mo=UI.tm,y=mo.slice(0,4),Y=UI.tv==='month',q=UI.tq.toLow
  const P=S.tx.filter(t=>t.date.startsWith(Y?y:mo)),s=dsum(P),
  sm=`<div class=sum><div><small>Pendapatan</small><b class=inc>${fmt(s.inc)}</b></div><div><small>Pengeluaran</small><b class=exp>${fmt(s.exp)}</b></div><div><small>Total</small><b>${fmt(s.inc-s.exp)}</b></div></div>`;
  $('#tb').innerHTML=q?`<p class=muted>Hasil pencarian</p>`+group(S.tx.filter(t=>(t.cat+' '+t.note).toLowerCase().includes(q))):UI.tv==='daily'?sm+group(P):UI.tv==='cal'?sm+calHtml(mo,P):sm+monthsHtml(y)}
-function setType(t,cat){const f=$('#f');f.type.value=t;f.cat.innerHTML=catOpts(t,cat);document.querySelectorAll('.seg button').forEach(x=>x.classList.toggle('on',x.dataset.id===t))}
+function setType(t,cat){const f=$('#f');f.type.value=t;f.cat.innerHTML=catOpts(t,cat);document.querySelectorAll('.seg button').forEach(x=>x.classList.toggle('on',x.dataset.id===t));document.querySelectorAll('#f .gn').forEach(x=>x.hidden=t==='transfer');$('#f .gt').hidden=t!=='transfer'}
 // ---------- Kekayaan (Tabungan + Investasi + Aset & Utang dalam satu halaman bertab)
 const WT={savings:['Tabungan',()=>pgSav()],invest:['Investasi',()=>pgInv()],assets:['Aset & Utang',()=>pgAssets()]};
 const wtabs=t=>`<div class=bar>${Object.entries(WT).map(([k,[n]])=>`<button class="${k===t?'btn':'btn2'}" data-a=wtab data-id=${k}>${n}</button>`).join('')}</div>`;
@@ -127,16 +133,18 @@ function pgSet(){const cur=S.set.cur+'|'+S.set.locale,C=[['IDR|id-ID','IDR – R
  <h3>Kategori</h3><form id=fc class="card bar"><select name=type><option value=in>Pemasukan</option><option value=out>Pengeluaran</option></select><input name=name required maxlength=40 placeholder="Nama kategori"><button class=btn>Tambah</button></form>
  ${['in','out'].map(t=>`<p><b>${TY[t]}:</b> ${S.cats.filter(c=>c.type===t).map(c=>`<span class=chip>${esc(c.name)} <button class=ic data-a=catedit data-id=${c.id}>✎</button><button class=ic data-a=catdel data-id=${c.id}>×</button></span>`).join('')}</p>`).join('')}
  <h3>Data</h3><div class="card bar"><button class=btn data-a=bk>Backup JSON</button><label class=btn2 style="padding:7px 9px;border:1px solid var(--b);border-radius:8px;cursor:pointer">Restore JSON<input type=file id=rs accept=".json" hidden></label><button class=btn2 data-a=excsv>Export CSV</button><label style="padding:7px 9px;border:1px solid var(--b);border-radius:8px;cursor:pointer">Import CSV<input type=file id=ic accept=".csv" hidden></label></div>
- <p class=muted>Format CSV: <code>tanggal,jenis,kategori,nominal,catatan</code> — tanggal YYYY-MM-DD; jenis: pemasukan / pengeluaran / transfer. Baris duplikat dilewati.</p>
+ <p class=muted>Format CSV: <code>tanggal,jenis,kategori,nominal,catatan</code> — tanggal YYYY-MM-DD; jenis: pemasukan / pengeluaran / transfer. Kolom opsional untuk transfer: <code>dari,ke,biaya</code> (nama aset; saldo aset tidak diubah saat impor). Baris duplikat dilewati.</p>
  <div class="card bar"><button class=btn2 data-a=demo>Muat data demo</button><button class="btn2" data-a=undemo>Hapus data demo</button><button class="btn2 dg" data-a=wipe>Hapus semua data</button></div>`}
 // ---------- Aksi & event
 const dl=(n,t,ty)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:ty}));a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
 const FORMS={
- async f(f){const d=Object.fromEntries(new FormData(f)),amt=num(d.amount),id=d.id?+d.id:undefined;
-  if(!d.date||!(amt>0)||!d.cat)return toast('Isi tanggal, kategori, dan nominal > 0');
-  const o={date:d.date,type:d.type,cat:d.cat,amount:amt,note:d.note.trim()};if(id)o.id=id;
+ async f(f){const d=Object.fromEntries(new FormData(f)),amt=num(d.amount),id=d.id?+d.id:undefined,tf=d.type==='transfer';
+  if(!d.date||!(amt>0)||(!tf&&!d.cat))return toast('Isi tanggal, kategori, dan nominal > 0');
+  const o={date:d.date,type:d.type,cat:tf?'Transfer Internal':d.cat,amount:amt,note:d.note.trim()};if(id)o.id=id;
+  if(tf){const fe=d.fee===''||d.fee==null?0:num(d.fee),fr=+d.from,to=+d.to;
+   if(!fr||!to)return toast('Pilih aset asal dan tujuan (tambahkan aset di Kekayaan)');if(fr===to)return toast('Aset asal dan tujuan harus berbeda');if(!(fe>=0))return toast('Biaya tidak valid');Object.assign(o,{from:fr,to,fee:fe})}
   if(S.tx.some(t=>t.id!==id&&txKey(t)===txKey(o))&&!confirm('Transaksi serupa sudah ada. Tetap simpan?'))return;
-  await DB.put('tx',o);toast('Tersimpan');await reload()},
+  if(id)await applyT(S.tx.find(x=>x.id===id),-1);await DB.put('tx',o);await applyT(o,1);toast('Tersimpan');await reload()},
  async ft(f){const t=num(f.t.value);if(!(t>=0))return toast('Target tidak valid');S.set.target=t;await DB.setKV('set',S.set);render()},
  async fi(f){const d=Object.fromEntries(new FormData(f)),name=d.name.trim(),u=num(d.units),p=num(d.price);let o={name,cls:d.cls,date:d.date,type:d.type,units:0,price:0};
   if(!name)return toast('Nama wajib diisi');
@@ -151,16 +159,16 @@ const FORMS={
 const ACT={
  txedit(b){const t=S.tx.find(x=>x.id==b.dataset.id),f=$('#f');if(!t)return;f.id.value=t.id;f.date.value=t.date;setType(t.type,t.cat);
   if(t.type!=='transfer'&&!S.cats.some(c=>c.type===t.type&&c.name===t.cat))f.cat.insertAdjacentHTML('beforeend',`<option>${esc(t.cat)}</option>`);
-  f.cat.value=t.cat;f.amount.value=t.amount;f.note.value=t.note;$('#mt').textContent='Edit Transaksi';$('#mx').hidden=false;$('#md').hidden=false},
- txnew(){const f=$('#f');f.reset();f.id.value='';f.date.value=UI.tv==='cal'&&UI.td?UI.td:today();setType('out');$('#mt').textContent='Tambah Transaksi';$('#mx').hidden=true;$('#md').hidden=false;f.amount.focus()},
- async txdelm(){const id=+$('#f').id.value;if(id&&confirm('Hapus transaksi ini?')){await DB.del('tx',id);await reload()}},
+  f.cat.value=t.cat;f.amount.value=t.amount;f.note.value=t.note;if(t.type==='transfer'){f.from.value=String(t.from??'');f.to.value=String(t.to??'');f.fee.value=t.fee||''}$('#mt').textContent='Edit Transaksi';$('#mx').hidden=false;$('#md').hidden=false},
+ txnew(){const f=$('#f');f.reset();f.id.value='';f.date.value=UI.tv==='cal'&&UI.td?UI.td:today();setType('out');if(f.to.options.length>1)f.to.selectedIndex=1;$('#mt').textContent='Tambah Transaksi';$('#mx').hidden=true;$('#md').hidden=false;f.amount.focus()},
+ async txdelm(){const id=+$('#f').id.value;if(id&&confirm('Hapus transaksi ini? Saldo aset pada transfer akan dikembalikan.')){await applyT(S.tx.find(x=>x.id===id),-1);await DB.del('tx',id);await reload()}},
  txcopy(){const f=$('#f');f.id.value='';f.date.value=today();$('#mt').textContent='Tambah Transaksi (salinan)';$('#mx').hidden=true},
- settype(b){setType(b.dataset.id)},tview(b){UI.tv=b.dataset.id;render()},tday(b){UI.td=b.dataset.id;txBody()},tmonth(b){UI.tm=b.dataset.id;txBody()},
+ settype(b){setType(b.dataset.id)},swap(){const f=$('#f'),a=f.from.value;f.from.value=f.to.value;f.to.value=a},tview(b){UI.tv=b.dataset.id;render()},tday(b){UI.td=b.dataset.id;txBody()},tmonth(b){UI.tm=b.dataset.id;txBody()},
  tprev(){UI.tm=shift(UI.tm,UI.tv==='month'?-12:-1);UI.td='';txBody()},tnext(){UI.tm=shift(UI.tm,UI.tv==='month'?12:1);UI.td='';txBody()},
  tsearch(){const b=$('#sbar');b.hidden=!b.hidden;if(b.hidden){UI.tq='';$('#q').value='';txBody()}else $('#q').focus()},
  txcancel(){$('#md').hidden=true},
  wtab(b){UI.wt=b.dataset.id;render()},
- async txdel(b){if(confirm('Hapus transaksi ini?')){await DB.del('tx',+b.dataset.id);await reload()}},
+ async txdel(b){if(confirm('Hapus transaksi ini?')){await applyT(S.tx.find(x=>x.id==b.dataset.id),-1);await DB.del('tx',+b.dataset.id);await reload()}},
  async invdel(b){if(confirm('Hapus transaksi investasi ini?')){await DB.del('inv',+b.dataset.id);await reload()}},
  async asdel(b){if(confirm('Hapus item ini?')){await DB.del('assets',+b.dataset.id);await reload()}},
  async sndel(b){if(confirm('Hapus snapshot ini?')){await DB.del('snaps',b.dataset.id);await reload()}},
@@ -168,7 +176,7 @@ const ACT={
   for(const t of S.tx.filter(t=>t.type===c.type&&t.cat===c.name))await DB.put('tx',{...t,cat:n});await DB.put('cats',{...c,name:n});await reload()},
  async catdel(b){if(confirm('Hapus kategori? Transaksi lama tetap menyimpan nama kategorinya.')){await DB.del('cats',+b.dataset.id);await reload()}},
  bk(){dl(`backup-keuangan-${today()}.json`,JSON.stringify({v:1,exported:new Date().toISOString(),tx:S.tx,inv:S.inv,assets:S.assets,cats:S.cats,snaps:S.snaps,prices:S.prices,set:S.set}),'application/json')},
- excsv(){const q=s=>'"'+String(s).replace(/"/g,'""')+'"';dl(`transaksi-${today()}.csv`,'tanggal,jenis,kategori,nominal,catatan\n'+[...S.tx].sort((a,b)=>a.date.localeCompare(b.date)).map(t=>[t.date,{in:'pemasukan',out:'pengeluaran',transfer:'transfer'}[t.type],q(t.cat),t.amount,q(t.note)].join(',')).join('\n'),'text/csv')},
+ excsv(){const q=s=>'"'+String(s).replace(/"/g,'""')+'"';dl(`transaksi-${today()}.csv`,'tanggal,jenis,kategori,nominal,catatan,dari,ke,biaya\n'+[...S.tx].sort((a,b)=>a.date.localeCompare(b.date)).map(t=>[t.date,{in:'pemasukan',out:'pengeluaran',transfer:'transfer'}[t.type],q(t.cat),t.amount,q(t.note),q(t.from?an(t.from):''),q(t.to?an(t.to):''),t.fee||0].join(',')).join('\n'),'text/csv')},
  async demo(){if(!confirm('Tambahkan data demonstrasi? (dapat dihapus lewat "Hapus data demo")'))return;const cm=today().slice(0,7),P=(s,o)=>DB.put(s,{...o,demo:true});
   for(let i=5;i>=0;i--){const m=shift(cm,-i);await P('tx',{date:m+'-25',type:'in',cat:'Gaji',amount:8000000,note:'Gaji (demo)'});
    for(const[c,a]of[['Makanan',1800000+i*40000],['Transportasi',600000],['Tagihan',900000],['Hiburan',350000+i*30000]])await P('tx',{date:m+'-10',type:'out',cat:c,amount:a,note:'Demo'});
@@ -187,8 +195,8 @@ async function importCSV(file){const t=await file.text(),rows=[];let r=[],c='',q
  for(let i=0;i<t.length;i++){const h=t[i];if(q){if(h=='"'){if(t[i+1]=='"'){c+='"';i++}else q=false}else c+=h}else if(h=='"')q=true;else if(h==','||h==';'){r.push(c);c=''}else if(h=='\n'){r.push(c);rows.push(r);r=[];c=''}else if(h!='\r')c+=h}
  if(c||r.length){r.push(c);rows.push(r)}
  const map={pemasukan:'in',income:'in',in:'in',pengeluaran:'out',expense:'out',out:'out',transfer:'transfer'},keys=new Set(S.tx.map(txKey));let ok=0,dup=0,bad=0;
- for(const[i,x]of rows.entries()){if(x.join('')==='')continue;if(i===0&&/tanggal|date/i.test(x[0]))continue;const[d,j,k,a,n='']=x.map(v=>v.trim()),ty=map[(j||'').toLowerCase()],amt=num(a);
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||!ty||!(amt>0)){bad++;continue}const o={date:d,type:ty,cat:k||'Lainnya',amount:amt,note:n};if(keys.has(txKey(o))){dup++;continue}keys.add(txKey(o));await DB.put('tx',o);ok++}
+ for(const[i,x]of rows.entries()){if(x.join('')==='')continue;if(i===0&&/tanggal|date/i.test(x[0]))continue;const[d,j,k,a,n='',fr='',to='',fe='']=x.map(v=>v.trim()),ty=map[(j||'').toLowerCase()],amt=num(a);
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||!ty||!(amt>0)){bad++;continue}const o={date:d,type:ty,cat:k||'Lainnya',amount:amt,note:n};if(ty==='transfer'){o.fee=num(fe)>0?num(fe):0;const A=S.assets.find(z=>z.name===fr),B=S.assets.find(z=>z.name===to);if(A&&B){o.from=A.id;o.to=B.id}}if(keys.has(txKey(o))){dup++;continue}keys.add(txKey(o));await DB.put('tx',o);ok++}
  toast(`Import selesai: ${ok} baru, ${dup} duplikat dilewati, ${bad} tidak valid`);await reload()}
 async function restore(file){try{const d=JSON.parse(await file.text());if(!d||!Array.isArray(d.tx)||!Array.isArray(d.inv))throw 0;if(!confirm('Data saat ini akan ditimpa. Lanjutkan?'))return;
  for(const s of STORES){await DB.clear(s);for(const o of d[s]||[])await DB.put(s,o)}await DB.setKV('prices',d.prices||{});await DB.setKV('set',d.set||{});await DB.setKV('seeded',1);toast('Data dipulihkan');await reload()}catch{toast('File backup tidak valid')}}

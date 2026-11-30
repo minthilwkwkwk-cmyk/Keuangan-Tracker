@@ -19,7 +19,7 @@ function invCalc(){const m=new Map(),byM={};
 // Investasi dihitung otomatis dari modul Investasi (tidak double counting dengan Aset manual).
 function totals(){const it=IC.items,g=k=>sum(it.map(i=>i[k])),man=sum(S.assets.filter(a=>a.kind!=='utang').map(a=>a.value)),liab=sum(S.assets.filter(a=>a.kind==='utang').map(a=>a.value)),invMV=g('mv'),A=man+invMV;
  return{invMV,man,A,liab,nw:A-liab,cost:g('cost'),unreal:g('unreal'),real:g('real'),div:g('div'),ret:g('ret'),buys:g('buys'),proceeds:g('proceeds')}}
-function stats(p){const f=t=>t.date.startsWith(p),T=y=>sum(S.tx.filter(t=>t.type===y&&f(t)).map(t=>t.amount)),inc=T('in'),exp=T('out'),
+function stats(p){const f=t=>t.date.startsWith(p),T=y=>sum(S.tx.filter(t=>t.type===y&&f(t)).map(t=>t.amount)),inc=T('in'),exp=T('out')+sum(S.tx.filter(t=>t.type==='transfer'&&f(t)).map(t=>t.fee||0)),
  b=Object.entries(IC.byM).filter(([k])=>k.startsWith(p)).map(x=>x[1]),g=k=>sum(b.map(x=>x[k]));
  return{inc,exp,sav:inc-exp,rate:inc?(inc-exp)/inc:NaN,buy:g('buy'),sell:g('sell'),real:g('real'),div:g('div')}}
 const allMonths=()=>[...new Set(S.tx.map(t=>t.date.slice(0,7)))].sort();
