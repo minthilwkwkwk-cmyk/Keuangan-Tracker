@@ -10,11 +10,11 @@ const card=(l,v,c='')=>`<div class=k><small>${l}</small><b class="${c}">${v}</b>
 const tbl=(h,r)=>`<div class=tw><table><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${r.length?r.map(x=>`<tr>${x.map(c=>`<td>${c}</td>`).join('')}</tr>`).join(''):`<tr><td colspan=${h.length} class=muted>Belum ada data</td></tr>`}</tbody></table></div>`;
 const opts=(a,sel)=>a.map(([v,t])=>`<option value="${esc(v)}" ${v===sel?'selected':''}>${esc(t)}</option>`).join('');
 const TY={in:'Pemasukan',out:'Pengeluaran',transfer:'Transfer Internal'};
-const UI={y:'',m:'',rm:'',wt:'savings',tm:'',tv:'daily',tq:'',td:''};let after=null;
+const UI={y:'',m:'',rm:'',wt:'savings',tm:'',tv:'daily',tq:'',td:'',dr:6};let after=null;
 const COL=['#16a34a','#0ea5e9','#f59e0b','#8b5cf6','#ef4444','#14b8a6','#64748b','#ec4899'],CH={};
 function chart(id,type,labels,sets,single){const c=$('#'+id);if(!c)return;CH[id]?.destroy();
  if(typeof Chart==='undefined'){c.parentNode.innerHTML='<p class=muted>Grafik butuh Chart.js (buka aplikasi sekali dengan internet).</p>';return}
- Chart.defaults.font.size=14;Chart.defaults.color='#111';CH[id]=new Chart(c,{type,data:{labels,datasets:sets},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:sets.length>1||type==='doughnut'}},scales:type==='doughnut'?{}:{y:{ticks:{callback:v=>new Intl.NumberFormat(S.set.locale,{notation:'compact'}).format(v)}}}}})}
+ Chart.defaults.font.size=14;Chart.defaults.color='#111';CH[id]=new Chart(c,{type,data:{labels,datasets:sets},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:!single&&(sets.length>1||type==='doughnut')}},scales:type==='doughnut'?{}:{x:{ticks:{maxTicksLimit:4,maxRotation:0}},y:{ticks:{maxTicksLimit:4,callback:v=>new Intl.NumberFormat(S.set.locale,{notation:'compact'}).format(v)}}}}})}
 const cbox=(id,t)=>`<div class=card><b class=st>${t}</b><div class=cbox><canvas id=${id}></canvas></div></div>`;
 const G='#16a34a';
 async function loadAll(){for(const s of STORES)S[s]=await DB.all(s);S.prices=await DB.getKV('prices')||{};S.set={cur:'IDR',locale:'id-ID',target:0,...(await DB.getKV('set')||{})};IC=invCalc()}
@@ -24,24 +24,34 @@ async function reload(){await loadAll();await autoSnap();render()}
 const NAV={dashboard:`<svg viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round><rect x=3 y=3 width=7 height=7 rx=1 /><rect x=14 y=3 width=7 height=7 rx=1 /><rect x=14 y=14 width=7 height=7 rx=1 /><rect x=3 y=14 width=7 height=7 rx=1 /></svg>`,transaksi:`<svg viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></svg>`,kekayaan:`<svg viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>`,reports:`<svg viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>`,settings:`<svg viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></svg>`},SH={reports:'Laporan',settings:'Pengaturan'};
 const PAGES={dashboard:['Dashboard',pgDash],transaksi:['Transaksi',pgTx],kekayaan:['Kekayaan',pgWealth],reports:['Laporan Bulanan',pgRep],settings:['Pengaturan & Backup',pgSet]};
 function render(){let h=location.hash.slice(1);if(h==='income'||h==='expense')h='transaksi';if(['savings','invest','assets'].includes(h)){UI.wt=h;h='kekayaan'}const k=PAGES[h]?h:'dashboard';after=null;
- $('#menu').innerHTML=Object.entries(PAGES).map(([id,[t]])=>`<a href="#${id}" class="${id===k?'on':''}">${NAV[id]}<span class=lf>${t}</span><span class=ls>${SH[id]||t}</span></a>`).join('')+'<p class=muted style="padding:8px 10px">Versi 15</p>';
+ $('#menu').innerHTML=Object.entries(PAGES).map(([id,[t]])=>`<a href="#${id}" class="${id===k?'on':''}">${NAV[id]}<span class=lf>${t}</span><span class=ls>${SH[id]||t}</span></a>`).join('')+'<p class=muted style="padding:8px 10px">Versi 16</p>';
  let h2=`<h2>${PAGES[k][0]}</h2>`;
  try{h2+=PAGES[k][1]()}catch(e){console.error(e);after=null;if(k==='kekayaan')UI.wt='savings';h2+=(k==='kekayaan'?wtabs(''):'')+`<div class=card><b class=st>Terjadi kesalahan pada halaman ini</b><p class=muted>${esc(e.message)}</p><p class=muted>${esc((e.stack||'').split('\n').slice(0,3).join(' | '))}</p></div>`}
  $('#main').innerHTML=h2;try{after?.()}catch(e){console.error(e);toast('Grafik gagal dimuat: '+e.message)}}
 // ---------- Dashboard
-function pgDash(){const yrs=[...new Set([...S.tx,...S.inv].map(t=>t.date.slice(0,4)))].sort().reverse(),p=UI.y?(UI.m?UI.y+'-'+UI.m:UI.y):'',st=stats(p),T=totals(),
- ms=allMonths(),cum={};let c=0;ms.forEach(m=>{c+=stats(m).sav;cum[m]=c});const fm=ms.filter(m=>m.startsWith(UI.y)),sn=snapsSorted(),fs=sn.filter(s=>s.id.startsWith(UI.y));
- after=()=>{chart('c1','line',fs.map(s=>s.id),[{label:'Net Worth',data:fs.map(s=>s.nw),borderColor:G,backgroundColor:G+'33',fill:true,tension:.3}]);
-  chart('c2','bar',fm,[{label:'Pemasukan',data:fm.map(m=>stats(m).inc),backgroundColor:G},{label:'Pengeluaran',data:fm.map(m=>stats(m).exp),backgroundColor:'#ef4444'}]);
-  chart('c3','line',fm,[{label:'Tabungan',data:fm.map(m=>cum[m]),borderColor:'#111',tension:.3}]);
-  chart('c4','line',fs.map(s=>s.id),[{label:'Nilai Investasi',data:fs.map(s=>s.inv),borderColor:G,tension:.3}]);
-  const lab=[],dat=[];Object.entries(KIND).filter(([k])=>k!=='utang').forEach(([k,n])=>{const v=sum(S.assets.filter(a=>a.kind===k).map(a=>a.value));if(v>0){lab.push(n);dat.push(v)}});if(T.invMV>0){lab.push('Investasi');dat.push(T.invMV)}
-  chart('c5','doughnut',lab,[{data:dat,backgroundColor:COL}]);
-  const pf=sn.map((s,i)=>i?{m:s.id,v:(s.inv-sn[i-1].inv)-((IC.byM[s.id]?.buy||0)-(IC.byM[s.id]?.sell||0))}:null).filter(x=>x&&x.m.startsWith(UI.y));
-  chart('c6','bar',pf.map(x=>x.m),[{label:'Performa',data:pf.map(x=>x.v),backgroundColor:pf.map(x=>x.v>=0?G:'#ef4444')}])};
- return `<div class=bar><select id=fy><option value="">Semua tahun</option>${opts(yrs.map(y=>[y,y]),UI.y)}</select><select id=fm ${UI.y?'':'disabled'}><option value="">Semua bulan</option>${opts(Array.from({length:12},(_,i)=>{const v=String(i+1).padStart(2,'0');return[v,'Bulan '+v]}),UI.m)}</select><span class=muted>Filter berlaku untuk pemasukan, pengeluaran, tabungan, dividen & grafik. Aset/Net Worth = posisi saat ini.</span></div>
- <div class=grid>${card('Total Aset',fmt(T.A))}${card('Total Kewajiban',fmt(T.liab))}${card('Net Worth',fmt(T.nw),cl(T.nw))}${card('Pemasukan',fmt(st.inc))}${card('Pengeluaran',fmt(st.exp))}${card('Tabungan',fmt(st.sav),cl(st.sav))}${card('Savings Rate',pc(st.rate))}${card('Nilai Investasi',fmt(T.invMV))}${card('Untung/Rugi Investasi',fmt(T.unreal+T.real),cl(T.unreal+T.real))}${card('Dividen & Kupon',fmt(st.div))}</div>
- <div class=g2>${cbox('c1','Perkembangan Net Worth')}${cbox('c2','Pemasukan vs Pengeluaran')}${cbox('c3','Perkembangan Tabungan (akumulasi)')}${cbox('c4','Perkembangan Nilai Investasi')}${cbox('c5','Komposisi Aset')}${cbox('c6','Performa Investasi Bulanan')}</div>`}
+const dcard=(id,t,pre='',post='')=>`<div class=card><b class=st>${t}</b>${pre}<div class=cbox><canvas id=${id}></canvas></div>${post}</div>`;
+function pgDash(){const T=totals(),st=stats(''),R=UI.dr||6,cur=today().slice(0,7),sn=snapsSorted(),lb=m=>MN[+m.slice(5)-1],
+ mws=R===1?[shift(cur,-1),cur]:Array.from({length:R},(_,i)=>shift(cur,i-R+1)),fs=sn.filter(s=>mws.includes(s.id)),
+ net=t=>t.type==='in'?t.amount:t.type==='out'?-t.amount:-(t.fee||0);
+ let fl,fLab,cumv,c;
+ if(R===1){const days=[];for(let i=29;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push(d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()))}
+  fLab=days.map(d=>String(+d.slice(8)));fl=days.map(d=>stats(d));c=sum(S.tx.filter(t=>t.date<days[0]).map(net))}
+ else{fLab=mws.map(lb);fl=mws.map(m=>stats(m));c=sum(S.tx.filter(t=>t.date<mws[0]+'-01').map(net))}
+ cumv=fl.map(x=>c+=x.sav);
+ const lab=[],dat=[];Object.entries(KIND).filter(([k])=>k!=='utang').forEach(([k,n])=>{const v=sum(S.assets.filter(a=>a.kind===k).map(a=>a.value));if(v>0){lab.push(n);dat.push(v)}});if(T.invMV>0){lab.push('Investasi');dat.push(T.invMV)}
+ const tot=sum(dat),pf=sn.map((s,i)=>i?{m:s.id,v:(s.inv-sn[i-1].inv)-((IC.byM[s.id]?.buy||0)-(IC.byM[s.id]?.sell||0))}:null).filter(x=>x&&mws.includes(x.m));
+ after=()=>{chart('c1','line',fs.map(s=>lb(s.id)),[{label:'Net Worth',data:fs.map(s=>s.nw),borderColor:G,backgroundColor:G+'33',fill:true,tension:.3}],1);
+  chart('c2','bar',fLab,[{label:'Pemasukan',data:fl.map(x=>x.inc),backgroundColor:G},{label:'Pengeluaran',data:fl.map(x=>x.exp),backgroundColor:'#ef4444'}],1);
+  chart('c3','line',fLab,[{label:'Tabungan',data:cumv,borderColor:'#111',tension:.3,pointRadius:R===1?0:3}],1);
+  chart('c4','line',fs.map(s=>lb(s.id)),[{label:'Nilai Investasi',data:fs.map(s=>s.inv),borderColor:G,tension:.3}],1);
+  chart('c5','doughnut',lab,[{data:dat,backgroundColor:COL}],1);
+  chart('c6','bar',pf.map(x=>lb(x.m)),[{label:'Performa',data:pf.map(x=>x.v),backgroundColor:pf.map(x=>x.v>=0?G:'#ef4444')}],1)};
+ const rows=[['Total Aset',fmt(T.A)],['Total Kewajiban',fmt(T.liab)],['Net Worth',fmt(T.nw),cl(T.nw)],['Total Pemasukan',fmt(st.inc)],['Total Pengeluaran',fmt(st.exp)],['Total Tabungan',fmt(st.sav),cl(st.sav)],['Savings Rate',pc(st.rate)],['Nilai Investasi',fmt(T.invMV)],['Untung/Rugi Investasi',fmt(T.unreal+T.real),cl(T.unreal+T.real)],['Dividen & Kupon',fmt(T.div)]];
+ return `<div class=card><b class=st>Ringkasan Keuangan</b>${rows.map(([l,v,k])=>`<div class=ir><span>${l}</span><b class="${k||''}">${v}</b></div>`).join('')}</div>
+ <div class=rng><b class=st>Performa</b>${[1,3,6].map(n=>`<button class="${n===R?'btn':'btn2'}" data-a=drange data-id=${n}>${n} Bulan</button>`).join('')}</div>
+ <p class=muted style="margin:0 0 8px">${R===1?'Pemasukan, pengeluaran, dan tabungan: 30 hari terakhir. Net worth dan investasi: bulan lalu ke bulan ini.':`Grafik menampilkan ${R} bulan terakhir.`}</p>
+ <div class=g22>${dcard('c1','Perkembangan Net Worth')}${dcard('c2','Pemasukan vs Pengeluaran',`<div><span class="lg exp"><i style="background:#ef4444"></i>Keluar</span><span class="lg inc"><i style="background:${G}"></i>Masuk</span></div>`)}${dcard('c3','Perkembangan Tabungan')}${dcard('c4','Perkembangan Nilai Investasi')}
+ ${dcard('c5','Komposisi Aset','',`<div>${lab.map((n,i)=>`<span class=lg><i style="background:${COL[i%COL.length]}"></i>${esc(n)} ${pc(dat[i]/tot)}</span>`).join('')}</div>`)}${dcard('c6','Performa Investasi Bulanan')}</div>`}
 // ---------- Transaksi
 const catOpts=(ty,sel)=>ty==='transfer'?'<option>Transfer Internal</option>':opts(S.cats.filter(c=>c.type===ty).map(c=>[c.name,c.name]),sel);
 const txKey=t=>[t.date,t.type,t.cat,t.amount,t.note,t.from||'',t.to||'',t.fee||0].join('|');
@@ -163,7 +173,7 @@ const ACT={
  txnew(){const f=$('#f');f.reset();f.id.value='';f.date.value=UI.tv==='cal'&&UI.td?UI.td:today();setType('out');if(f.to.options.length>1)f.to.selectedIndex=1;$('#mt').textContent='Tambah Transaksi';$('#mx').hidden=true;$('#md').hidden=false;f.amount.focus()},
  async txdelm(){const id=+$('#f').id.value;if(id&&confirm('Hapus transaksi ini? Saldo aset pada transfer akan dikembalikan.')){await applyT(S.tx.find(x=>x.id===id),-1);await DB.del('tx',id);await reload()}},
  txcopy(){const f=$('#f');f.id.value='';f.date.value=today();$('#mt').textContent='Tambah Transaksi (salinan)';$('#mx').hidden=true},
- settype(b){setType(b.dataset.id)},swap(){const f=$('#f'),a=f.from.value;f.from.value=f.to.value;f.to.value=a},tview(b){UI.tv=b.dataset.id;render()},tday(b){UI.td=b.dataset.id;txBody()},tmonth(b){UI.tm=b.dataset.id;txBody()},
+ drange(b){UI.dr=+b.dataset.id;render()},settype(b){setType(b.dataset.id)},swap(){const f=$('#f'),a=f.from.value;f.from.value=f.to.value;f.to.value=a},tview(b){UI.tv=b.dataset.id;render()},tday(b){UI.td=b.dataset.id;txBody()},tmonth(b){UI.tm=b.dataset.id;txBody()},
  tprev(){UI.tm=shift(UI.tm,UI.tv==='month'?-12:-1);UI.td='';txBody()},tnext(){UI.tm=shift(UI.tm,UI.tv==='month'?12:1);UI.td='';txBody()},
  tsearch(){const b=$('#sbar');b.hidden=!b.hidden;if(b.hidden){UI.tq='';$('#q').value='';txBody()}else $('#q').focus()},
  txcancel(){$('#md').hidden=true},
@@ -204,7 +214,7 @@ document.addEventListener('submit',e=>{e.preventDefault();FORMS[e.target.getAttr
 document.addEventListener('click',e=>{if(e.target.id==='md')return ACT.txcancel();const b=e.target.closest('[data-a]');if(b)ACT[b.dataset.a]?.(b)});
 document.addEventListener('input',e=>{if(e.target.id==='q'){UI.tq=e.target.value;txBody()}});
 document.addEventListener('change',async e=>{const t=e.target;
- if(t.id==='fy'){UI.y=t.value;UI.m='';render()}else if(t.id==='fm'){UI.m=t.value;render()}else if(t.id==='rm'){UI.rm=t.value;render()}
+ if(t.id==='rm'){UI.rm=t.value;render()}
  else if(t.id==='cur'){const[c,l]=t.value.split('|');S.set.cur=c;S.set.locale=l;await DB.setKV('set',S.set);toast('Mata uang diubah')}
  else if(t.classList.contains('pi')){const v=num(t.value);if(!(v>=0))return toast('Harga tidak valid');S.prices[t.dataset.n]=v;await DB.setKV('prices',S.prices);await reload()}
  else if(t.classList.contains('av')){const v=num(t.value),a=S.assets.find(x=>x.id==t.dataset.id);if(!(v>=0))return toast('Nilai tidak valid');await DB.put('assets',{...a,value:v});await reload()}
