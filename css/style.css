@@ -69,3 +69,10 @@ small,code,.muted,th,.lb,.trow>span,.dh .w,.dh .r,.cal>div,.cal .h,.sum b,.mrow.
 .cal>div{padding:2px}.cal b{font-weight:600}
 .fab svg{width:28px;height:28px;display:block;margin:auto}
 @media(max-width:760px){input,select,button{font-size:var(--s);min-height:42px}.k b{font-size:var(--s)}}
+
+/* Dashboard */
+.ir{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid var(--b)}.ir:last-child{border:0;padding-bottom:0}
+.rng{display:flex;gap:8px;align-items:center;margin:14px 0 8px}.rng button{flex:1}.rng .st{flex:0 0 auto;margin-right:4px}
+.g22{display:grid;grid-template-columns:1fr 1fr;gap:10px}.g22>.card{margin:0;padding:10px;min-width:0}.g22 .st{font-size:var(--n)}.g22 .cbox{height:150px}
+.lg{display:inline-flex;align-items:center;gap:4px;margin:2px 8px 0 0}.lg i{width:10px;height:10px;border-radius:2px;display:inline-block;flex-shrink:0}
+@media(min-width:761px){.g22 .cbox{height:210px}}
